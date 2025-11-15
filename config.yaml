@@ -1,0 +1,148 @@
+# Configuration pour Fine-Tuning Medical-O1
+# Optimisé pour Google Colab gratuit (GPU T4 15GB VRAM)
+
+# Modèle de base
+model:
+  name: "Qwen/Qwen2.5-1.5B-Instruct"  # Modèle recommandé pour Colab gratuit
+  # Alternatives:
+  # - "microsoft/phi-2"  # 2.7B - Plus performant mais plus gourmand
+  # - "TinyLlama/TinyLlama-1.1B-Chat-v1.0"  # 1.1B - Plus rapide
+  
+  trust_remote_code: true
+  use_cache: false
+
+# Dataset
+dataset:
+  name: "FreedomIntelligence/medical-o1-reasoning-SFT"
+  subset: "medical_o1_sft"  # Version anglaise
+  # Alternatives:
+  # - "medical_o1_sft_Chinese"  # Version chinoise
+  # - "medical_o1_sft_mix"  # Mix médical + général
+  
+  split: "train"
+  max_samples: null  # null = tout le dataset, sinon nombre (ex: 5000 pour test rapide)
+  test_size: 0.05  # 5% pour validation
+
+# Tokenization
+tokenization:
+  max_seq_length: 1024  # Réduire à 512 si OOM
+  truncation: true
+  padding: "max_length"
+  add_special_tokens: true
+
+# QLoRA Configuration (Quantified Low-Rank Adaptation)
+qlora:
+  # Quantification 4-bit
+  load_in_4bit: true
+  bnb_4bit_compute_dtype: "float16"
+  bnb_4bit_quant_type: "nf4"  # NormalFloat 4-bit
+  bnb_4bit_use_double_quant: true  # Quantification double pour encore plus d'économie
+  
+  # LoRA parameters
+  lora_r: 16  # Rang des matrices LoRA (8-64, plus élevé = plus de paramètres)
+  lora_alpha: 32  # Scaling factor (typiquement 2*lora_r)
+  lora_dropout: 0.05
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  
+  # Modules cibles (adapter tous les modules linéaires)
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+# Paramètres d'entraînement
+training:
+  # Optimiseur et learning rate
+  learning_rate: 2.0e-4  # 2e-4 recommandé pour LoRA
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.03
+  weight_decay: 0.01
+  
+  # Batch sizes (ajuster selon mémoire)
+  per_device_train_batch_size: 1  # Garder à 1 pour Colab gratuit
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 4  # Batch effectif = 1*4 = 4
+  
+  # Epochs et steps
+  num_train_epochs: 1  # 1 epoch pour ~10-12h sur Colab gratuit
+  max_steps: -1  # -1 = utiliser num_train_epochs
+  
+  # Optimisation mémoire
+  gradient_checkpointing: true  # Crucial pour économiser mémoire
+  optim: "paged_adamw_32bit"  # Optimiseur optimisé pour QLoRA
+  fp16: false
+  bf16: false  # T4 ne supporte pas bf16
+  
+  # Logging et sauvegarde
+  logging_steps: 50
+  save_steps: 500  # Checkpoint tous les 500 steps (important pour reprendre)
+  eval_steps: 500
+  save_total_limit: 3  # Garder seulement 3 derniers checkpoints
+  
+  # Stratégie de sauvegarde
+  save_strategy: "steps"
+  evaluation_strategy: "steps"
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+  
+  # Divers
+  seed: 42
+  dataloader_num_workers: 2
+  remove_unused_columns: false
+  report_to: "tensorboard"  # "wandb" si vous avez compte W&B
+
+# Chemins Google Drive
+paths:
+  gdrive_root: "/content/drive/MyDrive/medical-sft"
+  checkpoints_dir: "checkpoints"
+  final_model_dir: "final_model"
+  logs_dir: "logs"
+  cache_dir: "cache"
+
+# Génération (pour tests d'inférence)
+generation:
+  max_new_tokens: 512
+  temperature: 0.7
+  top_p: 0.9
+  top_k: 50
+  do_sample: true
+  num_beams: 1
+  repetition_penalty: 1.1
+
+# Prompt template
+prompt:
+  template: |
+    ### Question:
+    {question}
+    
+    ### Raisonnement:
+    {complex_cot}
+    
+    ### Réponse:
+    {response}
+  
+  instruction: "Tu es un assistant médical expert. Analyse la question médicale suivante et fournis un raisonnement détaillé suivi d'une réponse concise."
+
+# Évaluation
+evaluation:
+  metrics:
+    - "loss"
+    - "perplexity"
+  
+  # Exemples de test
+  test_prompts:
+    - "Une patiente de 45 ans présente une douleur thoracique soudaine. Quel diagnostic différentiel envisager?"
+    - "Quels sont les symptômes typiques d'un infarctus du myocarde?"
+    - "Comment interpréter une élévation de la troponine?"
+
+# Colab specific
+colab:
+  auto_save_frequency: 500  # Sauvegarder tous les X steps
+  enable_auto_reconnect: true
+  clear_cache_frequency: 1000  # Nettoyer cache tous les X steps
+  max_session_hours: 11  # Arrêter avant timeout Colab (12h)

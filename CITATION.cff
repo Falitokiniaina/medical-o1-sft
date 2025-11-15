@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+title: 'Medical-O1 Fine-Tuning: Accessible Medical AI Training on Google Colab'
+message: >-
+  If you use this software in your research, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: Medical-O1
+    family-names: Fine-Tuning Project
+    email: your-email@example.com
+repository-code: 'https://github.com/YOUR_USERNAME/medical-o1-sft'
+url: 'https://github.com/YOUR_USERNAME/medical-o1-sft'
+abstract: >-
+  An open-source project for fine-tuning large language models on medical
+  reasoning tasks using the medical-o1-reasoning-SFT dataset. Optimized
+  for Google Colab free tier with QLoRA (Quantized Low-Rank Adaptation)
+  for efficient training on consumer GPUs. Designed for educational and
+  research purposes in medical AI.
+keywords:
+  - medical AI
+  - large language models
+  - fine-tuning
+  - QLoRA
+  - LoRA
+  - medical reasoning
+  - clinical decision support
+  - Google Colab
+  - educational AI
+  - chain-of-thought
+license: MIT
+version: 1.0.0
+date-released: '2024-11-15'
+references:
+  - type: dataset
+    title: 'medical-o1-reasoning-SFT'
+    authors:
+      - name: FreedomIntelligence
+        affiliation: The Chinese University of Hong Kong
+    url: 'https://huggingface.co/datasets/FreedomIntelligence/medical-o1-reasoning-SFT'
+  - type: article
+    title: 'HuatuoGPT-o1: Towards Medical Complex Reasoning with LLMs'
+    authors:
+      - family-names: Chen
+        given-names: Junying
+      - family-names: Zhang
+        given-names: Zhenyang
+    journal: arXiv
+    year: 2024
+    url: 'https://arxiv.org/abs/2412.18925'
